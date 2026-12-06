@@ -27,6 +27,9 @@ jobs:
       - name: Build CLI workspace
         run: pnpm --filter @zcode/cli... build
 
+      - name: Prepare SEA workspace deps
+        run: pnpm build:sea:prepare
+
       - name: Build SEA binary (linux-x64)
         working-directory: apps/zcode-cli/packages/cli
         run: node scripts/build-sea.mjs --target linux-x64
