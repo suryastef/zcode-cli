@@ -30,7 +30,7 @@ jobs:
       - name: Collect bundle
         working-directory: apps/zcode-cli/packages/cli/dist
         run: |
-          rm -rf sea-assets sea-node-cache *.sea.blob sea-config-*.json
+          rm -rf sea-assets sea-node-cache *.sea.blob sea-config-*.json zcode.cjs.map
           ls -la
           tar czf /tmp/zcode-cjs.tar.gz .
 
