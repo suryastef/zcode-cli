@@ -56,6 +56,6 @@ jobs:
     steps:
       - name: Trigger build workflow on the new tag
         run: |
-          gh workflow run build-cli.yml --ref "cjs-v${{ needs.sync.outputs.version }}"
+          gh workflow run -R "${{ github.repository }}" build-cli.yml --ref "cjs-v${{ needs.sync.outputs.version }}"
         env:
           GH_TOKEN: ${{ github.token }}
