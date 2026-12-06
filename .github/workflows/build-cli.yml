@@ -1,9 +1,9 @@
-name: Build ZCode CLI (linux-x64)
+name: Build ZCode CLI (cjs bundle)
 
 on:
   workflow_dispatch:
   push:
-    tags: ["cli-v*"]
+    tags: ["cjs-v*"]
 
 permissions:
   contents: write
@@ -27,21 +27,21 @@ jobs:
       - name: Build CLI workspace
         run: pnpm --filter @zcode/cli... build
 
-      - name: Prepare SEA workspace deps
-        run: pnpm build:sea:prepare
-
-      - name: Build SEA binary (linux-x64)
-        working-directory: apps/zcode-cli/packages/cli
-        run: node scripts/build-sea.mjs --target linux-x64
+      - name: Collect bundle
+        working-directory: apps/zcode-cli/packages/cli/dist
+        run: |
+          rm -rf sea-assets sea-node-cache *.sea.blob sea-config-*.json
+          ls -la
+          tar czf /tmp/zcode-cjs.tar.gz .
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zcode-linux-x64
-          path: apps/zcode-cli/packages/cli/dist/zcode-linux-x64
+          name: zcode-cjs
+          path: /tmp/zcode-cjs.tar.gz
 
       - name: Create release
-        if: startsWith(github.ref, 'refs/tags/cli-v')
+        if: startsWith(github.ref, 'refs/tags/cjs-v')
         uses: softprops/action-gh-release@v2
         with:
-          files: apps/zcode-cli/packages/cli/dist/zcode-linux-x64
+          files: /tmp/zcode-cjs.tar.gz
