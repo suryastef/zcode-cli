@@ -1,0 +1,61 @@
+name: Sync upstream & build on new version
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # hourly
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      changed: ${{ steps.version.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ github.token }}
+
+      - name: Sync fork main from upstream
+        run: |
+          git remote add upstream https://github.com/zai-org/ZCode.git
+          git fetch upstream main --tags --force
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout main
+          if git merge-base --is-ancestor upstream/main main; then
+            echo "Already up to date"
+          else
+            git merge --ff-only upstream/main || git merge -X theirs upstream/main --no-edit
+            git push origin main
+          fi
+
+      - name: Detect CLI version & tag if new
+        id: version
+        run: |
+          VER=$(node -p "require('./apps/zcode-cli/packages/cli/package.json').version")
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code origin "refs/tags/cjs-v${VER}" >/dev/null 2>&1; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Tag cjs-v${VER} already exists — nothing to build"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git tag "cjs-v${VER}"
+            git push origin "refs/tags/cjs-v${VER}"
+            echo "Tagged cjs-v${VER}"
+          fi
+
+  build:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger build workflow on the new tag
+        run: |
+          gh workflow run build-cli.yml --ref "cjs-v${{ needs.sync.outputs.version }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
