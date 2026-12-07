@@ -1,4 +1,4 @@
-name: Build ZCode CLI (cjs bundle)
+name: Build ZCode CLI (CLI bundle)
 
 on:
   workflow_dispatch:
@@ -32,16 +32,16 @@ jobs:
         run: |
           rm -rf sea-assets sea-node-cache *.sea.blob sea-config-*.json zcode.cjs.map
           ls -la
-          tar czf /tmp/zcode-cjs.tar.gz .
+          tar czf /tmp/zcode-cli.tar.gz .
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zcode-cjs
-          path: /tmp/zcode-cjs.tar.gz
+          name: zcode-cli
+          path: /tmp/zcode-cli.tar.gz
 
       - name: Create release
         if: startsWith(github.ref, 'refs/tags/cjs-v')
         uses: softprops/action-gh-release@v2
         with:
-          files: /tmp/zcode-cjs.tar.gz
+          files: /tmp/zcode-cli.tar.gz
